@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monitoring Data Antena (2G &amp; 4G) &amp; RRU Site</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Background utama dengan fallback URL Google Drive */
+    body {
+      background-color: #030712;
+      background-image:
+        linear-gradient(180deg, rgba(4, 11, 28, 0.78) 0%, rgba(2, 6, 17, 0.90) 100%),
+        url("https://lh3.googleusercontent.com/d/17gB91OZMjl_fONY4AWs9ax9Y8Z6H5FGi"),
+        url("https://drive.google.com/thumbnail?id=17gB91OZMjl_fONY4AWs9ax9Y8Z6H5FGi&sz=w1920");
+      background-size: cover;
+      background-position: center center;
+      background-attachment: fixed;
+      background-repeat: no-repeat;
+    }
+
+    /* Card gradasi biru dongker ke hitam */
+    .card-navy-gradient {
+      background: linear-gradient(
+        145deg,
+        rgba(14, 31, 74, 0.92) 0%,
+        rgba(7, 16, 40, 0.95) 52%,
+        rgba(3, 6, 15, 0.98) 100%
+      );
+      border: 1px solid rgba(59, 130, 246, 0.24);
+      box-shadow:
+        0 12px 28px -8px rgba(0, 0, 0, 0.75),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .card-navy-gradient:hover {
+      border-color: rgba(96, 165, 250, 0.42);
+    }
+
+    /* Custom scrollbar tabel gelap */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(3, 7, 18, 0.8);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(30, 58, 138, 0.7);
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(59, 130, 246, 0.8);
+    }
+  </style>
+</head>
+<body class="text-slate-100 min-h-screen antialiased selection:bg-blue-600 selection:text-white">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- Header Proporsional dengan Logo -->
+    <header class="card-navy-gradient rounded-2xl px-5 py-4 sm:px-6 sm:py-5 mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 relative overflow-hidden">
+      <!-- Aksen garis atas -->
+      <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-red-600 via-blue-500 to-cyan-400"></div>
+
+      <div class="flex items-center gap-4">
+        <div class="shrink-0 bg-white/95 px-3 py-2 rounded-xl shadow-md flex items-center justify-center">
+          <img
+            src="https://lh3.googleusercontent.com/d/15UA5qP3LT0Ko888CZ3JNVmR-szjvHguK"
+            onerror="this.onerror=null;this.src='https://drive.google.com/thumbnail?id=15UA5qP3LT0Ko888CZ3JNVmR-szjvHguK&sz=w600';"
+            alt="Logo"
+            class="h-8 sm:h-10 w-auto object-contain"
+          />
+        </div>
+        <div class="h-10 w-px bg-blue-400/20 hidden sm:block"></div>
+        <div>
+          <h1 class="text-lg sm:text-2xl font-bold tracking-tight text-white">
+            Monitoring Data Antena &amp; RRU
+          </h1>
+          <p class="text-xs sm:text-sm text-blue-200/75 mt-0.5">
+            Integrasi RANSYS (2G &amp; 4G) &amp; Asset Tower (Sheet Board)
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 self-start sm:self-center">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-blue-950/90 text-blue-200 border border-blue-500/30">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          2G &amp; 4G Mode
+        </span>
+      </div>
+    </header>
+
+    <!-- Panel Pencarian & Filter (12-Column Proportional Grid) -->
+    <section class="card-navy-gradient rounded-2xl p-5 sm:p-6 mb-6">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+        <!-- Input Site ID (5 Kolom) -->
+        <div class="md:col-span-5">
+          <label for="siteIdInput" class="block text-[11px] font-semibold uppercase tracking-wider text-blue-200/80 mb-1.5">
+            Site ID
+          </label>
+          <div class="flex gap-2">
+            <input
+              type="text"
+              id="siteIdInput"
+              placeholder="Contoh: BDO001 atau MLG647"
+              class="w-full rounded-xl border border-blue-500/30 bg-slate-950/80 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 uppercase focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 transition"
+            />
+            <button
+              id="btnFetch"
+              onclick="loadSiteData()"
+              class="shrink-0 bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-500 hover:to-indigo-600 text-white font-semibold text-sm px-5 py-2.5 rounded-xl shadow-lg shadow-blue-950/60 border border-blue-400/20 transition cursor-pointer disabled:opacity-60"
+            >
+              Tarik Data
+            </button>
+          </div>
+        </div>
+
+        <!-- Filter Teknologi (2 Kolom) -->
+        <div class="md:col-span-2">
+          <label for="filterTech" class="block text-[11px] font-semibold uppercase tracking-wider text-blue-200/80 mb-1.5">
+            Teknologi
+          </label>
+          <select
+            id="filterTech"
+            onchange="onTechChange()"
+            disabled
+            class="w-full rounded-xl border border-blue-500/30 bg-slate-950/80 px-3 py-2.5 text-sm text-white focus:border-blue-400 focus:outline-none disabled:opacity-45"
+          >
+            <option value="ALL">Semua (2G &amp; 4G)</option>
+          </select>
+        </div>
+
+        <!-- Filter Band (3 Kolom) -->
+        <div class="md:col-span-3">
+          <label for="filterBand" class="block text-[11px] font-semibold uppercase tracking-wider text-blue-200/80 mb-1.5">
+            Band
+          </label>
+          <select
+            id="filterBand"
+            onchange="onBandChange()"
+            disabled
+            class="w-full rounded-xl border border-blue-500/30 bg-slate-950/80 px-3 py-2.5 text-sm text-white focus:border-blue-400 focus:outline-none disabled:opacity-45"
+          >
+            <option value="ALL">Semua Band</option>
+          </select>
+        </div>
+
+        <!-- Filter Sector (2 Kolom) -->
+        <div class="md:col-span-2">
+          <label for="filterSector" class="block text-[11px] font-semibold uppercase tracking-wider text-blue-200/80 mb-1.5">
+            Sector
+          </label>
+          <select
+            id="filterSector"
+            onchange="renderFilteredData()"
+            disabled
+            class="w-full rounded-xl border border-blue-500/30 bg-slate-950/80 px-3 py-2.5 text-sm text-white focus:border-blue-400 focus:outline-none disabled:opacity-45"
+          >
+            <option value="ALL">Semua Sector</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Status / Alert -->
+      <div id="statusBox" class="hidden mt-4 rounded-xl px-4 py-3 text-sm border"></div>
+    </section>
+
+    <!-- Ringkasan KPI (5 Card Seimbang & Proporsional) -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6 items-stretch">
+      <!-- KPI 1: Jumlah Antena -->
+      <div class="card-navy-gradient rounded-2xl p-5 flex flex-col justify-between transition-all duration-200">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-blue-300/80">Jumlah Antena</span>
+          <span class="w-2 h-2 rounded-full bg-blue-400"></span>
+        </div>
+        <div id="kpiAntennaCount" class="text-2xl sm:text-3xl font-bold text-white my-2">-</div>
+        <div id="kpiCellNote" class="text-xs text-slate-400">Menunggu Site ID</div>
+      </div>
+
+      <!-- KPI 2: Type Antena -->
+      <div class="card-navy-gradient rounded-2xl p-5 flex flex-col justify-between transition-all duration-200">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-blue-300/80">Type Antena</span>
+          <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+        </div>
+        <div id="kpiAntennaType" class="text-base sm:text-lg font-bold text-cyan-300 my-2 break-words leading-snug">-</div>
+        <div class="text-xs text-slate-400">Sesuai Band &amp; Sector</div>
+      </div>
+
+      <!-- KPI 3: Ketinggian -->
+      <div class="card-navy-gradient rounded-2xl p-5 flex flex-col justify-between transition-all duration-200">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-blue-300/80">Ketinggian (m)</span>
+          <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
+        </div>
+        <div id="kpiHeight" class="text-2xl sm:text-3xl font-bold text-white my-2">-</div>
+        <div class="text-xs text-slate-400">Antenna Height</div>
+      </div>
+
+      <!-- KPI 4: Azimuth -->
+      <div class="card-navy-gradient rounded-2xl p-5 flex flex-col justify-between transition-all duration-200">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-blue-300/80">Azimuth (°)</span>
+          <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+        </div>
+        <div id="kpiAzimuth" class="text-2xl sm:text-3xl font-bold text-white my-2">-</div>
+        <div class="text-xs text-slate-400">Arah Pancar Antena</div>
+      </div>
+
+      <!-- KPI 5: Jumlah RRU -->
+      <div class="card-navy-gradient rounded-2xl p-5 flex flex-col justify-between border-emerald-500/35 transition-all duration-200">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-300">Jumlah RRU</span>
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        </div>
+        <div id="kpiRruCount" class="text-2xl sm:text-3xl font-bold text-emerald-300 my-2">-</div>
+        <div id="kpiRruNote" class="text-xs text-emerald-200/70">Sumber: Sheet Board</div>
+      </div>
+    </section>
+
+    <!-- Tabel Detail Antena per Band & Sector -->
+    <section class="card-navy-gradient rounded-2xl overflow-hidden mb-6">
+      <div class="px-5 py-4 border-b border-blue-500/20 flex flex-wrap justify-between items-center gap-2">
+        <h2 class="font-semibold text-white text-base">Rincian Antena per Band &amp; Sector (2G &amp; 4G)</h2>
+        <span id="tableSubtitle" class="text-xs text-blue-200/75">Masukkan Site ID untuk memuat data</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-950/75 text-blue-200/80 text-[11px] uppercase tracking-wider border-b border-blue-500/20">
+            <tr>
+              <th class="px-4 py-3.5">Teknologi</th>
+              <th class="px-4 py-3.5">Band</th>
+              <th class="px-4 py-3.5">Sector</th>
+              <th class="px-4 py-3.5">Jumlah Antena</th>
+              <th class="px-4 py-3.5">Type Antena</th>
+              <th class="px-4 py-3.5">Ketinggian (m)</th>
+              <th class="px-4 py-3.5">Azimuth (°)</th>
+              <th class="px-4 py-3.5">Total Cell</th>
+            </tr>
+          </thead>
+          <tbody id="antennaTableBody" class="divide-y divide-blue-900/40">
+            <tr>
+              <td colspan="8" class="px-4 py-8 text-center text-slate-400">
+                Belum ada data yang ditampilkan.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Tabel Detail RRU dari Sheet Board -->
+    <section class="card-navy-gradient rounded-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-blue-500/20 flex flex-wrap justify-between items-center gap-2">
+        <h2 class="font-semibold text-white text-base">Daftar RRU Terpasang (Sheet Board)</h2>
+        <span id="rruTableSubtitle" class="text-xs text-blue-200/75">Filter Board Name: RRU / MRRU</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-950/75 text-blue-200/80 text-[11px] uppercase tracking-wider border-b border-blue-500/20">
+            <tr>
+              <th class="px-4 py-3.5">No</th>
+              <th class="px-4 py-3.5">Site ID</th>
+              <th class="px-4 py-3.5">NE Name</th>
+              <th class="px-4 py-3.5">Board Name</th>
+              <th class="px-4 py-3.5">Tipe / Manufacturer Data</th>
+              <th class="px-4 py-3.5">Subrack No.</th>
+              <th class="px-4 py-3.5">Serial Number (SN)</th>
+            </tr>
+          </thead>
+          <tbody id="rruTableBody" class="divide-y divide-blue-900/40">
+            <tr>
+              <td colspan="7" class="px-4 py-8 text-center text-slate-400">
+                Belum ada data RRU yang ditampilkan.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // Konfigurasi ID Spreadsheet & Nama Sheet (Khusus 2G & 4G)
+    const ANTENA_SPREADSHEET_ID = "1Y681xhA-xgpIKTWq89vqEtoiZEAot9ySY3kwvyYmCCs";
+    const ANTENA_SHEETS = ["2G", "4G"];
+
+    const RRU_SPREADSHEET_ID = "1v2g9fT5GdjMMzpCPrMQKIpuUc-kwOoR_AsoDVRBnlgk";
+    const RRU_SHEET_NAME = "Board";
+
+    let rawAntennaRecords = [];
+    let rawRruRecords = [];
+
+    document.getElementById("siteIdInput").addEventListener("keydown", function (e) {
+      if (e.key === "Enter") {
+        loadSiteData();
+      }
+    });
+
+    function showStatus(message, type = "info") {
+      const box = document.getElementById("statusBox");
+      box.classList.remove(
+        "hidden",
+        "bg-blue-950/80", "text-blue-200", "border-blue-500/40",
+        "bg-red-950/80", "text-red-200", "border-red-500/40",
+        "bg-amber-950/80", "text-amber-200", "border-amber-500/40"
+      );
+      if (type === "error") {
+        box.classList.add("bg-red-950/80", "text-red-200", "border-red-500/40");
+      } else if (type === "warning") {
+        box.classList.add("bg-amber-950/80", "text-amber-200", "border-amber-500/40");
+      } else {
+        box.classList.add("bg-blue-950/80", "text-blue-200", "border-blue-500/40");
+      }
+      box.textContent = message;
+    }
+
+    function hideStatus() {
+      document.getElementById("statusBox").classList.add("hidden");
+    }
+
+    function queryGoogleSheet(spreadsheetId, sheetName, tqQuery) {
+      return new Promise((resolve, reject) => {
+        const callbackName = "gvizCb_" + Math.random().toString(36).substring(2, 10);
+        const script = document.createElement("script");
+        const timeout = setTimeout(() => {
+          cleanup();
+          reject(new Error(`Timeout saat memuat sheet "${sheetName}". Pastikan akses spreadsheet sudah diatur ke "Siapa saja yang memiliki link dapat melihat".`));
+        }, 15000);
+
+        function cleanup() {
+          clearTimeout(timeout);
+          delete window[callbackName];
+          if (script.parentNode) script.parentNode.removeChild(script);
+        }
+
+        window[callbackName] = function (response) {
+          cleanup();
+          if (!response || response.status === "error") {
+            const msg = response?.errors?.[0]?.detailed_message || `Gagal membaca sheet "${sheetName}"`;
+            reject(new Error(msg));
+            return;
+          }
+          resolve(parseGvizTable(response.table));
+        };
+
+        const encodedSheet = encodeURIComponent(sheetName);
+        const encodedQuery = encodeURIComponent(tqQuery);
+        script.src = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/gviz/tq?sheet=${encodedSheet}&headers=1&tq=${encodedQuery}&tqx=responseHandler:${callbackName}`;
+        script.onerror = () => {
+          cleanup();
+          reject(new Error(`Gagal terhubung ke Google Sheets (${sheetName}). Periksa koneksi internet dan izin berbagi file.`));
+        };
+
+        document.body.appendChild(script);
+      });
+    }
+
+    function parseGvizTable(table) {
+      if (!table || !table.cols || !table.rows) return [];
+      const headers = table.cols.map((col, idx) =>
+        (col.label || col.id || `col_${idx}`).trim().toLowerCase()
+      );
+
+      return table.rows.map((row) => {
+        const obj = {};
+        (row.c || []).forEach((cell, idx) => {
+          const val = cell && cell.v !== null && cell.v !== undefined ? String(cell.v).trim() : "";
+          obj[headers[idx]] = val;
+        });
+        return obj;
+      });
+    }
+
+    function pickField(row, candidates) {
+      for (const key of candidates) {
+        if (row[key] !== undefined && row[key] !== "") {
+          return row[key];
+        }
+      }
+      return "";
+    }
+
+    async function loadSiteData() {
+      const siteId = document.getElementById("siteIdInput").value.trim().toUpperCase();
+      if (!siteId) {
+        showStatus("Silakan masukkan Site ID terlebih dahulu.", "warning");
+        return;
+      }
+
+      const btn = document.getElementById("btnFetch");
+      btn.disabled = true;
+      btn.textContent = "Memuat...";
+      showStatus(`Menarik data untuk Site ID "${siteId}" dari sheet 2G, 4G, dan Board...`, "info");
+
+      try {
+        const antennaPromises = ANTENA_SHEETS.map((sheet) =>
+          queryGoogleSheet(
+            ANTENA_SPREADSHEET_ID,
+            sheet,
+            `select * where upper(C) contains '${siteId.replace(/'/g, "")}'`
+          ).then((rows) => ({ sheet, rows }))
+        );
+
+        const rruPromise = queryGoogleSheet(
+          RRU_SPREADSHEET_ID,
+          RRU_SHEET_NAME,
+          `select * where upper(B) contains '${siteId.replace(/'/g, "")}'`
+        );
+
+        const [antennaResults, rruRows] = await Promise.all([
+          Promise.all(antennaPromises),
+          rruPromise
+        ]);
+
+        rawAntennaRecords = [];
+        antennaResults.forEach(({ sheet, rows }) => {
+          rows.forEach((r) => {
+            const rowSite = pickField(r, ["site_id", "site id"]).toUpperCase();
+            if (rowSite !== siteId) return;
+
+            const tech = (pickField(r, ["teknologi"]) || sheet).toUpperCase();
+            if (tech !== "2G" && tech !== "4G") return;
+
+            const band = pickField(r, ["band"]) || "-";
+            const sector = pickField(r, ["sector id reg", "sectorid reg", "sector id base", "sectorid hq"]) || "-";
+            const antennaType = pickField(r, ["antenna_type", "antenna type"]) || "-";
+            const height = pickField(r, ["antenna_height", "antenna height"]) || "-";
+            const azimuth = pickField(r, ["azimuth"]) || "-";
+
+            rawAntennaRecords.push({
+              siteId: rowSite,
+              tech,
+              band,
+              sector,
+              antennaType,
+              height,
+              azimuth
+            });
+          });
+        });
+
+        const matchedRru = [];
+        const seenSerials = new Set();
+
+        rruRows.forEach((r) => {
+          const rowSite = pickField(r, ["site id", "site_id"]).toUpperCase();
+          if (rowSite !== siteId) return;
+
+          const boardName = pickField(r, ["board name"]);
+          const mfgData = pickField(r, ["manufacturer data"]);
+          const sn = pickField(r, ["sn(bar code)", "serial number(ex)"]);
+          const subrack = pickField(r, ["subrack no."]);
+          const neName = pickField(r, ["nename"]);
+
+          const isRru = /rru/i.test(boardName) && !/fmodule/i.test(boardName);
+          if (!isRru) return;
+
+          const uniqueKey = sn ? `SN:${sn}` : `ROW:${neName}|${subrack}|${boardName}|${matchedRru.length}`;
+          if (seenSerials.has(uniqueKey)) return;
+          seenSerials.add(uniqueKey);
+
+          matchedRru.push({
+            siteId: rowSite,
+            neName: neName || "-",
+            boardName: boardName || "-",
+            mfgData: mfgData || "-",
+            subrack: subrack || "-",
+            sn: sn || "-"
+          });
+        });
+
+        rawRruRecords = matchedRru;
+
+        if (rawAntennaRecords.length === 0 && rawRruRecords.length === 0) {
+          showStatus(`Data 2G/4G maupun RRU untuk Site ID "${siteId}" tidak ditemukan di kedua spreadsheet.`, "warning");
+        } else {
+          hideStatus();
+        }
+
+        populateFilters();
+        renderRruSection(siteId);
+        renderFilteredData();
+      } catch (err) {
+        console.error(err);
+        showStatus(err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Tarik Data";
+      }
+    }
+
+    function populateFilters() {
+      const techSelect = document.getElementById("filterTech");
+      const techs = [...new Set(rawAntennaRecords.map((d) => d.tech))].sort();
+
+      techSelect.innerHTML = `<option value="ALL">Semua (${techs.length})</option>`;
+      techs.forEach((t) => {
+        techSelect.innerHTML += `<option value="${t}">${t}</option>`;
+      });
+      techSelect.disabled = techs.length === 0;
+
+      onTechChange();
+    }
+
+    function onTechChange() {
+      const selectedTech = document.getElementById("filterTech").value;
+      const bandSelect = document.getElementById("filterBand");
+
+      const subset = selectedTech === "ALL"
+        ? rawAntennaRecords
+        : rawAntennaRecords.filter((d) => d.tech === selectedTech);
+
+      const bands = [...new Set(subset.map((d) => d.band))].sort();
+
+      bandSelect.innerHTML = `<option value="ALL">Semua Band (${bands.length})</option>`;
+      bands.forEach((b) => {
+        bandSelect.innerHTML += `<option value="${b}">${b}</option>`;
+      });
+      bandSelect.disabled = bands.length === 0;
+
+      onBandChange();
+    }
+
+    function onBandChange() {
+      const selectedTech = document.getElementById("filterTech").value;
+      const selectedBand = document.getElementById("filterBand").value;
+      const sectorSelect = document.getElementById("filterSector");
+
+      const subset = rawAntennaRecords.filter((d) => {
+        const matchTech = selectedTech === "ALL" || d.tech === selectedTech;
+        const matchBand = selectedBand === "ALL" || d.band === selectedBand;
+        return matchTech && matchBand;
+      });
+
+      const sectors = [...new Set(subset.map((d) => d.sector))].sort((a, b) =>
+        a.localeCompare(b, undefined, { numeric: true })
+      );
+
+      sectorSelect.innerHTML = `<option value="ALL">Semua (${sectors.length})</option>`;
+      sectors.forEach((s) => {
+        sectorSelect.innerHTML += `<option value="${s}">Sector ${s}</option>`;
+      });
+      sectorSelect.disabled = sectors.length === 0;
+
+      renderFilteredData();
+    }
+
+    function renderFilteredData() {
+      const siteId = document.getElementById("siteIdInput").value.trim().toUpperCase();
+      const selectedTech = document.getElementById("filterTech").value;
+      const selectedBand = document.getElementById("filterBand").value;
+      const selectedSector = document.getElementById("filterSector").value;
+
+      const filtered = rawAntennaRecords.filter((d) => {
+        const matchTech = selectedTech === "ALL" || d.tech === selectedTech;
+        const matchBand = selectedBand === "ALL" || d.band === selectedBand;
+        const matchSector = selectedSector === "ALL" || d.sector === selectedSector;
+        return matchTech && matchBand && matchSector;
+      });
+
+      const uniquePhysicalAntennas = new Set(
+        filtered.map((d) => `${d.sector}|${d.antennaType}|${d.height}|${d.azimuth}`)
+      );
+
+      const uniqueTypes = [...new Set(filtered.map((d) => d.antennaType).filter((v) => v && v !== "-"))];
+      const uniqueHeights = [...new Set(filtered.map((d) => d.height).filter((v) => v && v !== "-"))];
+      const uniqueAzimuths = [...new Set(filtered.map((d) => d.azimuth).filter((v) => v && v !== "-"))];
+
+      document.getElementById("kpiAntennaCount").textContent =
+        filtered.length > 0 ? uniquePhysicalAntennas.size : "0";
+      document.getElementById("kpiCellNote").textContent =
+        filtered.length > 0 ? `Dari ${filtered.length} cell aktif (2G/4G)` : "Tidak ada cell";
+
+      document.getElementById("kpiAntennaType").textContent =
+        uniqueTypes.length > 0 ? uniqueTypes.join(", ") : "-";
+
+      document.getElementById("kpiHeight").textContent =
+        uniqueHeights.length > 0 ? uniqueHeights.map((h) => `${h} m`).join(", ") : "-";
+
+      document.getElementById("kpiAzimuth").textContent =
+        uniqueAzimuths.length > 0 ? uniqueAzimuths.map((a) => `${a}°`).join(", ") : "-";
+
+      const groupedMap = new Map();
+      filtered.forEach((item) => {
+        const key = `${item.tech}|${item.band}|${item.sector}`;
+        if (!groupedMap.has(key)) {
+          groupedMap.set(key, {
+            tech: item.tech,
+            band: item.band,
+            sector: item.sector,
+            antennas: new Set(),
+            types: new Set(),
+            heights: new Set(),
+            azimuths: new Set(),
+            cellCount: 0
+          });
+        }
+        const entry = groupedMap.get(key);
+        entry.antennas.add(`${item.antennaType}|${item.height}|${item.azimuth}`);
+        if (item.antennaType !== "-") entry.types.add(item.antennaType);
+        if (item.height !== "-") entry.heights.add(item.height);
+        if (item.azimuth !== "-") entry.azimuths.add(item.azimuth);
+        entry.cellCount += 1;
+      });
+
+      const tbody = document.getElementById("antennaTableBody");
+      const subtitle = document.getElementById("tableSubtitle");
+
+      if (groupedMap.size === 0) {
+        subtitle.textContent = siteId ? `Site ${siteId} — 0 hasil` : "Menunggu input";
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="8" class="px-4 py-8 text-center text-slate-400">
+              Tidak ada data antena 2G/4G yang cocok dengan filter Band / Sector.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      subtitle.textContent = `Site ${siteId} • Menampilkan ${groupedMap.size} kombinasi Band & Sector (2G & 4G)`;
+
+      const sortedGroups = [...groupedMap.values()].sort((a, b) => {
+        if (a.tech !== b.tech) return a.tech.localeCompare(b.tech);
+        if (a.band !== b.band) return a.band.localeCompare(b.band);
+        return a.sector.localeCompare(b.sector, undefined, { numeric: true });
+      });
+
+      tbody.innerHTML = sortedGroups
+        .map(
+          (g) => `
+          <tr class="hover:bg-blue-900/25 transition">
+            <td class="px-4 py-3 font-medium">
+              <span class="inline-block px-2.5 py-0.5 text-xs font-semibold rounded-md bg-blue-950 text-blue-200 border border-blue-500/30">
+                ${g.tech}
+              </span>
+            </td>
+            <td class="px-4 py-3 font-semibold text-cyan-300">${g.band}</td>
+            <td class="px-4 py-3 text-slate-200">Sector ${g.sector}</td>
+            <td class="px-4 py-3 font-bold text-white">${g.antennas.size}</td>
+            <td class="px-4 py-3 text-slate-200">${[...g.types].join(", ") || "-"}</td>
+            <td class="px-4 py-3 text-slate-200">${[...g.heights].map((h) => h + " m").join(", ") || "-"}</td>
+            <td class="px-4 py-3 text-slate-200">${[...g.azimuths].map((a) => a + "°").join(", ") || "-"}</td>
+            <td class="px-4 py-3 text-slate-400">${g.cellCount} cell</td>
+          </tr>
+        `
+        )
+        .join("");
+    }
+
+    function renderRruSection(siteId) {
+      document.getElementById("kpiRruCount").textContent = rawRruRecords.length;
+      document.getElementById("kpiRruNote").textContent =
+        rawRruRecords.length > 0
+          ? `Total RRU unik (Sheet Board)`
+          : `Tidak ada RRU di Sheet Board`;
+
+      const tbody = document.getElementById("rruTableBody");
+      const subtitle = document.getElementById("rruTableSubtitle");
+
+      if (rawRruRecords.length === 0) {
+        subtitle.textContent = `Site ${siteId} • 0 RRU ditemukan`;
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" class="px-4 py-8 text-center text-slate-400">
+              Tidak ditemukan data RRU untuk Site ID ${siteId} pada sheet Board.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      subtitle.textContent = `Site ${siteId} • ${rawRruRecords.length} unit RRU terdeteksi`;
+      tbody.innerHTML = rawRruRecords
+        .map(
+          (rru, i) => `
+          <tr class="hover:bg-blue-900/25 transition">
+            <td class="px-4 py-3 text-slate-400">${i + 1}</td>
+            <td class="px-4 py-3 font-semibold text-white">${rru.siteId}</td>
+            <td class="px-4 py-3 text-slate-200">${rru.neName}</td>
+            <td class="px-4 py-3 font-semibold text-emerald-300">${rru.boardName}</td>
+            <td class="px-4 py-3 text-xs text-slate-300">${rru.mfgData}</td>
+            <td class="px-4 py-3 text-slate-200">${rru.subrack}</td>
+            <td class="px-4 py-3 font-mono text-xs text-blue-200">${rru.sn}</td>
+          </tr>
+        `
+        )
+        .join("");
+    }
+  </script>
+</body>
+</html>

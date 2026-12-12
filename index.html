@@ -78,7 +78,7 @@
             Monitoring Data Antena &amp; RRU
           </h1>
           <p class="text-xs sm:text-sm text-blue-200/75 mt-0.5">
-            Integrasi RANSYS (2G &amp; 4G — Unik per Sector) &amp; Asset Tower (Sheet Board)
+            Integrasi RANSYS (2G &amp; 4G — Unik per Sector) &amp; Asset Tower (RRU / MRFU / DRFU / MRRU / WRFU)
           </p>
         </div>
       </div>
@@ -103,7 +103,7 @@
             <input
               type="text"
               id="siteIdInput"
-              placeholder="Contoh: BDO001 atau MLG647"
+              placeholder="Contoh: BDO001 atau MLG899"
               class="w-full rounded-xl border border-blue-500/30 bg-slate-950/80 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 uppercase focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 transition"
             />
             <button
@@ -211,11 +211,11 @@
       <!-- KPI 5: Jumlah RRU -->
       <div class="card-navy-gradient rounded-2xl p-5 flex flex-col justify-between border-emerald-500/35 transition-all duration-200">
         <div class="flex items-center justify-between">
-          <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-300">Jumlah RRU</span>
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-300">Jumlah RRU / RFU</span>
           <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
         </div>
         <div id="kpiRruCount" class="text-2xl sm:text-3xl font-bold text-emerald-300 my-2">-</div>
-        <div id="kpiRruNote" class="text-xs text-emerald-200/70">Sumber: Sheet Board</div>
+        <div id="kpiRruNote" class="text-xs text-emerald-200/70">RRU/MRFU/DRFU/MRRU/WRFU</div>
       </div>
     </section>
 
@@ -225,7 +225,7 @@
         <div>
           <h2 class="font-semibold text-white text-base">Data Antena Unik per Sector (2G &amp; 4G)</h2>
           <p class="text-[11px] text-blue-200/65 mt-0.5">
-            Deduplikasi unik berdasarkan Sector + Kode Model Antena + Ketinggian + Azimuth
+            Deduplikasi unik per Sector berdasarkan Model Antena &amp; Arah Azimuth (menggabungkan 2G &amp; 4G)
           </p>
         </div>
         <span id="tableSubtitle" class="text-xs text-blue-200/75">Masukkan Site ID untuk memuat data</span>
@@ -254,11 +254,26 @@
       </div>
     </section>
 
-    <!-- Tabel Detail RRU dari Sheet Board -->
+    <!-- Tabel Detail RRU / RFU dari Sheet Board -->
     <section class="card-navy-gradient rounded-2xl overflow-hidden">
-      <div class="px-5 py-4 border-b border-blue-500/20 flex flex-wrap justify-between items-center gap-2">
-        <h2 class="font-semibold text-white text-base">Daftar RRU Terpasang (Sheet Board)</h2>
-        <span id="rruTableSubtitle" class="text-xs text-blue-200/75">Filter Board Name: RRU / MRRU</span>
+      <div class="px-5 py-4 border-b border-blue-500/20 flex flex-wrap justify-between items-center gap-3">
+        <div>
+          <h2 class="font-semibold text-white text-base">Daftar RRU / MRFU / DRFU / MRRU / WRFU Terpasang (Sheet Board)</h2>
+          <p id="rruDiagNote" class="text-[11px] text-blue-200/65 mt-0.5">
+            Sumber: Sheet Board (pencarian via kolom SIte ID &amp; NEName)
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <select
+            id="rruModeSelect"
+            onchange="recomputeAndRenderRru()"
+            class="rounded-lg border border-emerald-500/30 bg-slate-950/85 px-2.5 py-1.5 text-xs text-emerald-200 focus:border-emerald-400 focus:outline-none"
+          >
+            <option value="RF_STANDARD">Filter: RRU / MRFU / DRFU / MRRU / WRFU</option>
+            <option value="RF_WITH_AAU">Filter: RRU / MRFU / DRFU / MRRU / WRFU + AAU</option>
+          </select>
+          <span id="rruTableSubtitle" class="text-xs text-blue-200/75">Menunggu Site ID</span>
+        </div>
       </div>
       <div class="overflow-x-auto">
         <table class="w-full text-sm text-left">
@@ -268,15 +283,16 @@
               <th class="px-4 py-3.5">Site ID</th>
               <th class="px-4 py-3.5">NE Name</th>
               <th class="px-4 py-3.5">Board Name</th>
-              <th class="px-4 py-3.5">Tipe / Manufacturer Data</th>
+              <th class="px-4 py-3.5">Board Type</th>
+              <th class="px-4 py-3.5">Manufacturer Data</th>
               <th class="px-4 py-3.5">Subrack No.</th>
               <th class="px-4 py-3.5">Serial Number (SN)</th>
             </tr>
           </thead>
           <tbody id="rruTableBody" class="divide-y divide-blue-900/40">
             <tr>
-              <td colspan="7" class="px-4 py-8 text-center text-slate-400">
-                Belum ada data RRU yang ditampilkan.
+              <td colspan="8" class="px-4 py-8 text-center text-slate-400">
+                Belum ada data RRU / RFU yang ditampilkan.
               </td>
             </tr>
           </tbody>
@@ -286,7 +302,7 @@
   </div>
 
   <script>
-    // Konfigurasi ID Spreadsheet & Nama Sheet (Khusus 2G & 4G)
+    // Konfigurasi ID Spreadsheet & Nama Sheet
     const ANTENA_SPREADSHEET_ID = "1Y681xhA-xgpIKTWq89vqEtoiZEAot9ySY3kwvyYmCCs";
     const ANTENA_SHEETS = ["2G", "4G"];
 
@@ -294,7 +310,9 @@
     const RRU_SHEET_NAME = "Board";
 
     let rawAntennaRecords = [];
+    let rawBoardRowsForSite = [];
     let rawRruRecords = [];
+    let currentSearchedSiteId = "";
 
     document.getElementById("siteIdInput").addEventListener("keydown", function (e) {
       if (e.key === "Enter") {
@@ -324,6 +342,9 @@
       document.getElementById("statusBox").classList.add("hidden");
     }
 
+    /**
+     * Query Google Sheet via JSONP gviz/tq
+     */
     function queryGoogleSheet(spreadsheetId, sheetName, tqQuery) {
       return new Promise((resolve, reject) => {
         const callbackName = "gvizCb_" + Math.random().toString(36).substring(2, 10);
@@ -331,7 +352,7 @@
         const timeout = setTimeout(() => {
           cleanup();
           reject(new Error(`Timeout saat memuat sheet "${sheetName}". Pastikan akses spreadsheet sudah diatur ke "Siapa saja yang memiliki link dapat melihat".`));
-        }, 15000);
+        }, 20000);
 
         function cleanup() {
           clearTimeout(timeout);
@@ -362,19 +383,25 @@
     }
 
     function parseGvizTable(table) {
-      if (!table || !table.cols || !table.rows) return [];
+      if (!table || !table.cols || !table.rows) return { rows: [], rawRows: [] };
       const headers = table.cols.map((col, idx) =>
         (col.label || col.id || `col_${idx}`).trim().toLowerCase()
       );
 
-      return table.rows.map((row) => {
+      const rawRows = [];
+      const rows = table.rows.map((row) => {
         const obj = {};
+        const arr = [];
         (row.c || []).forEach((cell, idx) => {
           const val = cell && cell.v !== null && cell.v !== undefined ? String(cell.v).trim() : "";
           obj[headers[idx]] = val;
+          arr.push(val);
         });
+        rawRows.push(arr);
         return obj;
       });
+
+      return { rows, rawRows };
     }
 
     function pickField(row, candidates) {
@@ -393,10 +420,6 @@
       return cleaned.toUpperCase();
     }
 
-    /**
-     * Ekstrak kode model antena utama agar penulisan seperti:
-     * "Antenna Sectoral ASI4518R10v06 Huawei" dan "ASI4518R10v06" terbaca sama.
-     */
     function normalizeAntennaType(raw) {
       const cleaned = String(raw || "").trim().replace(/\s+/g, " ");
       if (!cleaned || /^(-|no\s*data|n\/a|null|unknown)$/i.test(cleaned)) return "-";
@@ -425,13 +448,17 @@
         .map((t) => t.replace(/^[-_/,.;:]+|[-_/,.;:]+$/g, ""))
         .filter((t) => t && !noiseWords.has(t.toLowerCase()));
 
-      // Pastikan hasil penyaringan mengandung kode model valid (kombinasi huruf+angka atau >=5 digit)
       const hasModelCode = tokens.some((t) => /[a-zA-Z].*\d|\d.*[a-zA-Z]|^\d{5,}$/.test(t));
       if (tokens.length > 0 && hasModelCode) {
         return tokens.join(" ");
       }
 
       return cleaned;
+    }
+
+    function getCanonicalModelKey(normalizedType) {
+      if (!normalizedType || normalizedType === "-") return "-";
+      return normalizedType.toUpperCase().replace(/[^A-Z0-9]/g, "");
     }
 
     function normalizeNumericAttr(raw) {
@@ -442,6 +469,35 @@
       return String(num);
     }
 
+    function isSameAzimuthGroup(existingAzimuths, candidateAzimuth) {
+      if (candidateAzimuth === "-" || existingAzimuths.size === 0) return true;
+      const candNum = parseFloat(candidateAzimuth);
+      if (isNaN(candNum)) return existingAzimuths.has(candidateAzimuth);
+
+      for (const az of existingAzimuths) {
+        const azNum = parseFloat(az);
+        if (isNaN(azNum)) continue;
+        const diff = Math.abs(((candNum - azNum + 540) % 360) - 180);
+        if (diff <= 30) return true;
+      }
+      return false;
+    }
+
+    /**
+     * Ekstrak Site ID bersih dari kolom SIte ID atau NEName (misal E_MLG899_... -> MLG899)
+     */
+    function resolveBoardSiteId(rawSiteCol, rawNeName, searchedSiteId) {
+      const colB = String(rawSiteCol || "").trim().toUpperCase();
+      if (colB && colB !== "#N/A" && colB !== "N/A" && colB !== "-") {
+        return colB;
+      }
+      const ne = String(rawNeName || "").trim().toUpperCase();
+      const match = ne.match(/\b([A-Z]{3}\d{3}[A-Z0-9]*)\b/);
+      if (match) return match[1];
+      if (ne.includes(searchedSiteId)) return searchedSiteId;
+      return "-";
+    }
+
     async function loadSiteData() {
       const siteId = document.getElementById("siteIdInput").value.trim().toUpperCase();
       if (!siteId) {
@@ -449,114 +505,191 @@
         return;
       }
 
+      currentSearchedSiteId = siteId;
       const btn = document.getElementById("btnFetch");
       btn.disabled = true;
       btn.textContent = "Memuat...";
       showStatus(`Menarik data untuk Site ID "${siteId}" dari sheet 2G, 4G, dan Board...`, "info");
 
-      try {
-        const antennaPromises = ANTENA_SHEETS.map((sheet) =>
-          queryGoogleSheet(
-            ANTENA_SPREADSHEET_ID,
-            sheet,
-            `select * where upper(C) contains '${siteId.replace(/'/g, "")}'`
-          ).then((rows) => ({ sheet, rows }))
-        );
+      const safeUpper = siteId.replace(/'/g, "");
+      const safeLower = siteId.toLowerCase().replace(/'/g, "");
 
-        const rruPromise = queryGoogleSheet(
-          RRU_SPREADSHEET_ID,
-          RRU_SHEET_NAME,
-          `select * where upper(B) contains '${siteId.replace(/'/g, "")}'`
-        );
+      // 1. Query Antena (2G & 4G)
+      const antennaPromises = ANTENA_SHEETS.map((sheet) =>
+        queryGoogleSheet(
+          ANTENA_SPREADSHEET_ID,
+          sheet,
+          `select * where (C contains '${safeUpper}' or C contains '${safeLower}')`
+        ).then((res) => ({ sheet, rows: res.rows }))
+      );
 
-        const [antennaResults, rruRows] = await Promise.all([
-          Promise.all(antennaPromises),
-          rruPromise
-        ]);
+      // 2. Query Sheet Board pada kolom B (SIte ID) MAUPUN kolom E (NEName)
+      // B=SIte ID, E=NEName, J=Board Name, K=Board Type, S=Subrack No., AA=Manufacturer Data, AG=SN(Bar Code), AP=Vendor Unit Family Type
+      const rruPromise = queryGoogleSheet(
+        RRU_SPREADSHEET_ID,
+        RRU_SHEET_NAME,
+        `select B, E, J, K, S, AA, AG, AP where (B contains '${safeUpper}' or B contains '${safeLower}' or E contains '${safeUpper}' or E contains '${safeLower}')`
+      );
 
-        rawAntennaRecords = [];
-        antennaResults.forEach(({ sheet, rows }) => {
-          rows.forEach((r) => {
-            const rowSite = pickField(r, ["site_id", "site id"]).toUpperCase();
-            if (rowSite !== siteId) return;
+      const [antSettled, rruSettled] = await Promise.all([
+        Promise.allSettled(antennaPromises),
+        rruPromise.then(
+          (value) => ({ status: "fulfilled", value }),
+          (reason) => ({ status: "rejected", reason })
+        )
+      ]);
 
-            const tech = (pickField(r, ["teknologi"]) || sheet).toUpperCase();
-            if (tech !== "2G" && tech !== "4G") return;
+      const errors = [];
 
-            const band = (pickField(r, ["band"]) || "-").toUpperCase();
-            const sector = normalizeSector(
-              pickField(r, ["sector id reg", "sectorid reg", "sector id base", "sectorid hq"])
-            );
-            const antennaType = normalizeAntennaType(
-              pickField(r, ["antenna_type", "antenna type"])
-            );
-            const height = normalizeNumericAttr(
-              pickField(r, ["antenna_height", "antenna height"])
-            );
-            const azimuth = normalizeNumericAttr(
-              pickField(r, ["azimuth"])
-            );
-
-            rawAntennaRecords.push({
-              siteId: rowSite,
-              tech,
-              band,
-              sector,
-              antennaType,
-              height,
-              azimuth
-            });
-          });
-        });
-
-        const matchedRru = [];
-        const seenSerials = new Set();
-
-        rruRows.forEach((r) => {
-          const rowSite = pickField(r, ["site id", "site_id"]).toUpperCase();
+      // Proses Data Antena 2G & 4G
+      rawAntennaRecords = [];
+      antSettled.forEach((res) => {
+        if (res.status === "rejected") {
+          errors.push(res.reason.message);
+          return;
+        }
+        const { sheet, rows } = res.value;
+        rows.forEach((r) => {
+          const rowSite = pickField(r, ["site_id", "site id"]).toUpperCase();
           if (rowSite !== siteId) return;
 
-          const boardName = pickField(r, ["board name"]);
-          const mfgData = pickField(r, ["manufacturer data"]);
-          const sn = pickField(r, ["sn(bar code)", "serial number(ex)"]);
-          const subrack = pickField(r, ["subrack no."]);
-          const neName = pickField(r, ["nename"]);
+          const tech = (pickField(r, ["teknologi"]) || sheet).toUpperCase();
+          if (tech !== "2G" && tech !== "4G") return;
 
-          const isRru = /rru/i.test(boardName) && !/fmodule/i.test(boardName);
-          if (!isRru) return;
+          const band = (pickField(r, ["band"]) || "-").toUpperCase();
+          const sector = normalizeSector(
+            pickField(r, ["sector id reg", "sectorid reg", "sector id base", "sectorid hq"])
+          );
+          const antennaType = normalizeAntennaType(
+            pickField(r, ["antenna_type", "antenna type"])
+          );
+          const height = normalizeNumericAttr(
+            pickField(r, ["antenna_height", "antenna height"])
+          );
+          const azimuth = normalizeNumericAttr(
+            pickField(r, ["azimuth"])
+          );
 
-          const uniqueKey = sn ? `SN:${sn}` : `ROW:${neName}|${subrack}|${boardName}|${matchedRru.length}`;
-          if (seenSerials.has(uniqueKey)) return;
-          seenSerials.add(uniqueKey);
-
-          matchedRru.push({
+          rawAntennaRecords.push({
             siteId: rowSite,
-            neName: neName || "-",
-            boardName: boardName || "-",
-            mfgData: mfgData || "-",
-            subrack: subrack || "-",
-            sn: sn || "-"
+            tech,
+            band,
+            sector,
+            antennaType,
+            modelKey: getCanonicalModelKey(antennaType),
+            height,
+            azimuth
           });
         });
+      });
 
-        rawRruRecords = matchedRru;
+      // Proses Data RRU / RFU dari Sheet Board
+      rawBoardRowsForSite = [];
+      if (rruSettled.status === "rejected") {
+        errors.push(`Sheet Board: ${rruSettled.reason.message}`);
+        document.getElementById("rruDiagNote").textContent =
+          `Gagal memuat Sheet Board: ${rruSettled.reason.message}`;
+      } else {
+        const { rawRows } = rruSettled.value;
+        const parsedBoardRows = rawRows
+          .map((cols) => {
+            const rawSite = (cols[0] || "").trim();
+            const neName = (cols[1] || "").trim();
+            return {
+              siteId: resolveBoardSiteId(rawSite, neName, siteId),
+              rawSiteUpper: rawSite.toUpperCase(),
+              neName,
+              neNameUpper: neName.toUpperCase(),
+              boardName: (cols[2] || "").trim(),
+              boardType: (cols[3] || "").trim(),
+              subrack: (cols[4] || "").trim(),
+              mfgData: (cols[5] || "").trim(),
+              sn: (cols[6] || "").trim(),
+              familyType: (cols[7] || "").trim()
+            };
+          })
+          .filter((item) => item.rawSiteUpper !== "SITE ID" && item.neNameUpper !== "NENAME");
 
-        if (rawAntennaRecords.length === 0 && rawRruRecords.length === 0) {
-          showStatus(`Data 2G/4G maupun RRU untuk Site ID "${siteId}" tidak ditemukan di kedua spreadsheet.`, "warning");
-        } else {
-          hideStatus();
-        }
+        // Cocokkan berdasarkan Site ID atau NEName yang memuat kode site
+        const siteRegex = new RegExp(`(^|[^A-Z0-9])${siteId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^A-Z0-9]|$)`);
+        const strictMatches = parsedBoardRows.filter(
+          (item) =>
+            item.siteId === siteId ||
+            siteRegex.test(item.rawSiteUpper) ||
+            siteRegex.test(item.neNameUpper)
+        );
 
-        populateFilters();
-        renderRruSection(siteId);
-        renderFilteredData();
-      } catch (err) {
-        console.error(err);
-        showStatus(err.message, "error");
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Tarik Data";
+        rawBoardRowsForSite =
+          strictMatches.length > 0
+            ? strictMatches
+            : parsedBoardRows.filter(
+                (item) =>
+                  item.rawSiteUpper.includes(siteId) || item.neNameUpper.includes(siteId)
+              );
       }
+
+      recomputeAndRenderRru();
+      populateFilters();
+      renderFilteredData();
+
+      if (errors.length > 0) {
+        showStatus(errors.join(" | "), "error");
+      } else if (rawAntennaRecords.length === 0 && rawRruRecords.length === 0) {
+        showStatus(`Data 2G/4G maupun RRU/MRFU/DRFU/MRRU/WRFU untuk Site ID "${siteId}" tidak ditemukan.`, "warning");
+      } else {
+        hideStatus();
+      }
+
+      btn.disabled = false;
+      btn.textContent = "Tarik Data";
+    }
+
+    function recomputeAndRenderRru() {
+      const mode = document.getElementById("rruModeSelect").value;
+      const siteId = currentSearchedSiteId;
+      const matchedRru = [];
+      const seenSerials = new Set();
+
+      // Pola identik RRU / MRFU / DRFU / MRRU / WRFU (termasuk varian GRFU/LRRU/WRRU/RFU)
+      const rfRegex = /(rru|mrfu|drfu|mrru|wrfu|grfu|lrru|wrru|\brfu\b)/i;
+      const rfWithAauRegex = /(rru|mrfu|drfu|mrru|wrfu|grfu|lrru|wrru|\brfu\b|\baau\b)/i;
+
+      rawBoardRowsForSite.forEach((item) => {
+        const bn = item.boardName;
+        const bt = item.boardType;
+        const md = item.mfgData;
+        const ft = item.familyType;
+        const combined = `${bn} ${bt} ${md} ${ft}`;
+
+        // Abaikan modul optik SFP (FModule)
+        if (/^fmodule$/i.test(bn) || /^fmodule$/i.test(ft)) return;
+
+        const isMatch =
+          mode === "RF_WITH_AAU" ? rfWithAauRegex.test(combined) : rfRegex.test(combined);
+
+        if (!isMatch) return;
+
+        const cleanSn = item.sn && !/^(-|#n\/a|n\/a|null)$/i.test(item.sn) ? item.sn.toUpperCase() : "";
+        const uniqueKey = cleanSn
+          ? `SN:${cleanSn}`
+          : `ROW:${item.neName}|${item.subrack}|${bn}|${bt}|${matchedRru.length}`;
+
+        if (seenSerials.has(uniqueKey)) return;
+        seenSerials.add(uniqueKey);
+
+        matchedRru.push({
+          siteId: item.siteId !== "-" ? item.siteId : siteId,
+          neName: item.neName || "-",
+          boardName: bn || "-",
+          boardType: bt || "-",
+          mfgData: md || "-",
+          subrack: item.subrack || "-",
+          sn: cleanSn || "-"
+        });
+      });
+
+      rawRruRecords = matchedRru;
+      renderRruSection(siteId);
     }
 
     function populateFilters() {
@@ -616,7 +749,7 @@
     }
 
     function renderFilteredData() {
-      const siteId = document.getElementById("siteIdInput").value.trim().toUpperCase();
+      const siteId = currentSearchedSiteId;
       const selectedTech = document.getElementById("filterTech").value;
       const selectedBand = document.getElementById("filterBand").value;
       const selectedSector = document.getElementById("filterSector").value;
@@ -628,73 +761,79 @@
         return matchTech && matchBand && matchSector;
       });
 
-      // Lengkapi height/azimuth yang "-" jika pada sector & tipe antena yang sama sudah ada nilai valid
-      const knownMeta = new Map();
-      filtered.forEach((item) => {
-        const baseKey = `${item.sector}|${item.antennaType.toUpperCase()}`;
-        if (!knownMeta.has(baseKey)) {
-          knownMeta.set(baseKey, { heights: new Set(), azimuths: new Set() });
-        }
-        const meta = knownMeta.get(baseKey);
-        if (item.height !== "-") meta.heights.add(item.height);
-        if (item.azimuth !== "-") meta.azimuths.add(item.azimuth);
+      const sortedInput = [...filtered].sort((a, b) => {
+        if (a.tech === b.tech) return 0;
+        return a.tech === "4G" ? -1 : 1;
       });
 
-      // Deduplikasi unik dalam 1 sector: (Sector + Type Antena + Ketinggian + Azimuth)
-      const uniquePerSectorMap = new Map();
+      const uniqueAntennas = [];
       const sectorCountMap = new Map();
 
-      filtered.forEach((item) => {
-        const baseKey = `${item.sector}|${item.antennaType.toUpperCase()}`;
-        const meta = knownMeta.get(baseKey);
+      sortedInput.forEach((item) => {
+        let targetGroup = uniqueAntennas.find(
+          (g) =>
+            g.sector === item.sector &&
+            g.modelKey === item.modelKey &&
+            isSameAzimuthGroup(g.azimuths, item.azimuth)
+        );
 
-        const resolvedHeight =
-          item.height !== "-"
-            ? item.height
-            : meta && meta.heights.size === 1
-            ? [...meta.heights][0]
-            : "-";
-
-        const resolvedAzimuth =
-          item.azimuth !== "-"
-            ? item.azimuth
-            : meta && meta.azimuths.size === 1
-            ? [...meta.azimuths][0]
-            : "-";
-
-        const uniqueKey = `${item.sector}|${item.antennaType.toUpperCase()}|${resolvedHeight}|${resolvedAzimuth}`;
-
-        if (!uniquePerSectorMap.has(uniqueKey)) {
-          uniquePerSectorMap.set(uniqueKey, {
+        if (!targetGroup) {
+          targetGroup = {
             sector: item.sector,
+            modelKey: item.modelKey,
             antennaType: item.antennaType,
-            height: resolvedHeight,
-            azimuth: resolvedAzimuth,
+            heights: new Set(),
+            azimuths: new Set(),
             bands: new Set(),
             techs: new Set(),
             cellCount: 0
-          });
+          };
+          uniqueAntennas.push(targetGroup);
           sectorCountMap.set(item.sector, (sectorCountMap.get(item.sector) || 0) + 1);
         }
 
-        const entry = uniquePerSectorMap.get(uniqueKey);
-        if (item.band && item.band !== "-") entry.bands.add(item.band);
-        if (item.tech && item.tech !== "-") entry.techs.add(item.tech);
-        entry.cellCount += 1;
+        if (targetGroup.antennaType === "-" && item.antennaType !== "-") {
+          targetGroup.antennaType = item.antennaType;
+        }
+        if (item.height !== "-") targetGroup.heights.add(item.height);
+        if (item.azimuth !== "-") targetGroup.azimuths.add(item.azimuth);
+        if (item.band && item.band !== "-") targetGroup.bands.add(item.band);
+        if (item.tech && item.tech !== "-") targetGroup.techs.add(item.tech);
+        targetGroup.cellCount += 1;
       });
 
-      const uniqueAntennas = [...uniquePerSectorMap.values()].sort((a, b) => {
+      uniqueAntennas.forEach((g) => {
+        const hArr = [...g.heights].sort((a, b) => parseFloat(a) - parseFloat(b));
+        const aArr = [...g.azimuths].sort((a, b) => parseFloat(a) - parseFloat(b));
+        g.heightDisplay = hArr.length > 0 ? hArr.join(" / ") : "-";
+        g.azimuthDisplay = aArr.length > 0 ? aArr.join(" / ") : "-";
+      });
+
+      uniqueAntennas.sort((a, b) => {
         const secCmp = a.sector.localeCompare(b.sector, undefined, { numeric: true });
         if (secCmp !== 0) return secCmp;
         const typeCmp = a.antennaType.localeCompare(b.antennaType);
         if (typeCmp !== 0) return typeCmp;
-        return a.azimuth.localeCompare(b.azimuth, undefined, { numeric: true });
+        return a.azimuthDisplay.localeCompare(b.azimuthDisplay, undefined, { numeric: true });
       });
 
-      // Nilai KPI unik dari hasil deduplikasi per sector
-      const uniqueTypes = [...new Set(uniqueAntennas.map((d) => d.antennaType).filter((v) => v && v !== "-"))];
-      const uniqueHeights = [...new Set(uniqueAntennas.map((d) => d.height).filter((v) => v && v !== "-"))];
-      const uniqueAzimuths = [...new Set(uniqueAntennas.map((d) => d.azimuth).filter((v) => v && v !== "-"))];
+      const typeMap = new Map();
+      uniqueAntennas.forEach((d) => {
+        if (d.antennaType && d.antennaType !== "-" && !typeMap.has(d.modelKey)) {
+          typeMap.set(d.modelKey, d.antennaType);
+        }
+      });
+      const uniqueTypes = [...typeMap.values()];
+
+      const allHeights = new Set();
+      const allAzimuths = new Set();
+      uniqueAntennas.forEach((d) => {
+        d.heights.forEach((h) => allHeights.add(h));
+        d.azimuths.forEach((a) => allAzimuths.add(a));
+      });
+
+      const uniqueHeights = [...allHeights].sort((a, b) => parseFloat(a) - parseFloat(b));
+      const uniqueAzimuths = [...allAzimuths].sort((a, b) => parseFloat(a) - parseFloat(b));
 
       document.getElementById("kpiAntennaCount").textContent = uniqueAntennas.length;
       document.getElementById("kpiCellNote").textContent =
@@ -751,8 +890,8 @@
                 </span>
               </td>
               <td class="px-4 py-3.5 font-semibold text-cyan-300">${item.antennaType}</td>
-              <td class="px-4 py-3.5 text-slate-200">${item.height !== "-" ? item.height + " m" : "-"}</td>
-              <td class="px-4 py-3.5 text-slate-200">${item.azimuth !== "-" ? item.azimuth + "°" : "-"}</td>
+              <td class="px-4 py-3.5 text-slate-200">${item.heightDisplay !== "-" ? item.heightDisplay + " m" : "-"}</td>
+              <td class="px-4 py-3.5 text-slate-200">${item.azimuthDisplay !== "-" ? item.azimuthDisplay + "°" : "-"}</td>
               <td class="px-4 py-3.5">
                 <div class="flex flex-wrap gap-1.5">${bandBadges || "-"}</div>
               </td>
@@ -767,25 +906,44 @@
       document.getElementById("kpiRruCount").textContent = rawRruRecords.length;
       document.getElementById("kpiRruNote").textContent =
         rawRruRecords.length > 0
-          ? `Total RRU unik (Sheet Board)`
-          : `Tidak ada RRU di Sheet Board`;
+          ? `RRU / MRFU / DRFU / MRRU / WRFU unik`
+          : rawBoardRowsForSite.length > 0
+          ? `0 RFU/RRU (ada ${rawBoardRowsForSite.length} board lain)`
+          : `Site tidak ditemukan di Board`;
 
       const tbody = document.getElementById("rruTableBody");
       const subtitle = document.getElementById("rruTableSubtitle");
+      const diagNote = document.getElementById("rruDiagNote");
+
+      if (!siteId) {
+        subtitle.textContent = "Menunggu Site ID";
+        return;
+      }
+
+      const boardSummary = [...new Set(rawBoardRowsForSite.map((b) => b.boardName).filter(Boolean))];
+      diagNote.textContent =
+        rawBoardRowsForSite.length > 0
+          ? `Ditemukan ${rawBoardRowsForSite.length} baris board di Sheet Board (${boardSummary.join(", ") || "-"})`
+          : `0 baris ditemukan untuk Site ID "${siteId}" pada Sheet Board (kolom SIte ID & NEName)`;
 
       if (rawRruRecords.length === 0) {
-        subtitle.textContent = `Site ${siteId} • 0 RRU ditemukan`;
+        subtitle.textContent = `Site ${siteId} • 0 RRU/RFU ditemukan`;
+        const hint =
+          boardSummary.length > 0
+            ? `<div class="text-xs text-amber-300/90 mt-2">Board yang terdeteksi pada site ini: <b>${boardSummary.join(", ")}</b>.</div>`
+            : "";
         tbody.innerHTML = `
           <tr>
-            <td colspan="7" class="px-4 py-8 text-center text-slate-400">
-              Tidak ditemukan data RRU untuk Site ID ${siteId} pada sheet Board.
+            <td colspan="8" class="px-4 py-8 text-center text-slate-400">
+              Tidak ditemukan data RRU / MRFU / DRFU / MRRU / WRFU untuk Site ID <b>${siteId}</b> pada sheet Board.
+              ${hint}
             </td>
           </tr>
         `;
         return;
       }
 
-      subtitle.textContent = `Site ${siteId} • ${rawRruRecords.length} unit RRU terdeteksi`;
+      subtitle.textContent = `Site ${siteId} • ${rawRruRecords.length} unit RRU / RFU terdeteksi`;
       tbody.innerHTML = rawRruRecords
         .map(
           (rru, i) => `
@@ -794,6 +952,7 @@
             <td class="px-4 py-3 font-semibold text-white">${rru.siteId}</td>
             <td class="px-4 py-3 text-slate-200">${rru.neName}</td>
             <td class="px-4 py-3 font-semibold text-emerald-300">${rru.boardName}</td>
+            <td class="px-4 py-3 text-slate-200">${rru.boardType}</td>
             <td class="px-4 py-3 text-xs text-slate-300">${rru.mfgData}</td>
             <td class="px-4 py-3 text-slate-200">${rru.subrack}</td>
             <td class="px-4 py-3 font-mono text-xs text-blue-200">${rru.sn}</td>
